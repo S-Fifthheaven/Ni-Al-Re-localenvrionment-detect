@@ -1,0 +1,27 @@
+variable        T equal {{TEMP}}
+variable        N equal {{STEPS}}
+
+read_restart    {{RESTART_FILE}}
+
+reset_timestep  0
+neighbor        1.0 bin
+neigh_modify    every 1 delay 10 check yes
+
+pair_style      eam/alloy
+pair_coeff      * * {{POTENTIAL_FILE}} Ni Al Re
+
+timestep        {{TIMESTEP_PS}}
+velocity        all scale ${T}
+fix             nvt all nvt temp ${T} ${T} 0.1
+
+compute         satom all stress/atom NULL
+
+thermo          {{THERMO_STRIDE}}
+thermo_style    custom step temp press pxx pyy pzz pxy pxz pyz vol ke pe
+
+dump            unbias all custom {{DUMP_STRIDE}} traj.unbias_{{TEMP}}K.lammpstrj id type x y z ix iy iz c_satom[1] c_satom[2] c_satom[3] c_satom[4] c_satom[5] c_satom[6]
+dump_modify     unbias sort id
+
+run             ${N}
+write_restart   unbias_final_{{TEMP}}K.restart
+

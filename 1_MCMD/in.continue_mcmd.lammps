@@ -1,0 +1,32 @@
+variable T equal 1400
+variable N equal 5000000
+
+read_restart    mc_final.restart
+
+neighbor        1.0 bin
+neigh_modify    every 1 delay 10 check yes
+
+pair_style      eam/alloy
+pair_coeff      * * Mishin-Ni-Al-2009.eam.alloy Al Ni
+
+timestep        0.001
+
+fix myfix all nvt temp ${T} ${T} 0.1
+
+# Continue MC atom swaps from the restart configuration.
+# N = 100: invoke MC every 100 MD steps.
+# X = 100: attempt 100 swaps each MC invocation.
+fix mc all atom/swap 100 100 67890 ${T} types 1 2
+
+thermo          100
+thermo_style    custom step temp pe ke etotal f_mc[1] f_mc[2]
+
+dump dump1 all custom 100 mc_continue.lammpstrj id type x y z
+dump_modify dump1 sort id
+
+restart         1000000 mc_continue.*.restart
+
+run             ${N}
+
+write_restart   mc_continue_final.restart
+write_data      mc_continue_final.data

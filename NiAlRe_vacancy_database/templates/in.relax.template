@@ -1,0 +1,27 @@
+units           metal
+atom_style      atomic
+boundary        p p p
+
+read_data       {{INPUT_DATA}}
+
+neighbor        1.0 bin
+neigh_modify    every 1 delay 0 check yes
+
+pair_style      eam/alloy
+pair_coeff      * * {{POTENTIAL_FILE}} Ni Al Re
+
+thermo          {{THERMO_STRIDE}}
+thermo_style    custom step temp pe press pxx pyy pzz pxy pxz pyz
+
+min_style       cg
+minimize        1.0e-10 1.0e-10 1000 10000
+
+timestep        {{TIMESTEP_PS}}
+velocity        all create {{TEMP}} {{SEED}} mom yes rot yes dist gaussian
+fix             relax all nvt temp {{TEMP}} {{TEMP}} 0.1
+run             {{STEPS}}
+unfix           relax
+
+write_restart   {{RESTART_FILE}}
+write_data      {{FINAL_DATA_FILE}}
+

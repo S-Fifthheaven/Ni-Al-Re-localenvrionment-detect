@@ -1,0 +1,16 @@
+#!/bin/bash
+#PBS -N {{JOB_NAME}}
+#PBS -l nodes=1:ppn={{NCPUS}}
+#PBS -l walltime={{WALLTIME}}
+#PBS -j oe
+
+source ~/miniconda3/etc/profile.d/conda.sh
+conda activate {{CONDA_ENV}}
+
+NPROCS=`wc -l < $PBS_NODEFILE`
+cd $PBS_O_WORKDIR
+
+mpirun -machinefile $PBS_NODEFILE -np $NPROCS {{LAMMPS_BIN}} -in {{LAMMPS_IN}} > {{LOG_FILE}} 2>&1
+
+conda deactivate
+

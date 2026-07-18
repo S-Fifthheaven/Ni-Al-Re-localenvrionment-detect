@@ -1,0 +1,17 @@
+#!/bin/bash
+#PBS -N Ni3Al_MCMD
+#PBS -l nodes=1:ppn=32
+#PBS -l walltime=240:00:00
+
+source ~/miniconda3/etc/profile.d/conda.sh
+conda activate lmp_plmd_py
+
+ID=continue_mcmd
+
+NPROCS=`wc -l < $PBS_NODEFILE`
+
+cd $PBS_O_WORKDIR
+
+mpirun -machinefile $PBS_NODEFILE -np $NPROCS lmp -in in.${ID}.lammps > ${ID}.txt
+
+conda deactivate

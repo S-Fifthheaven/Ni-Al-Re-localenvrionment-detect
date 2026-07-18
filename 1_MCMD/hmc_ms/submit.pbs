@@ -1,0 +1,25 @@
+#!/bin/bash
+#PBS -N Ni3Al_HMC_MS
+#PBS -l nodes=1:ppn=32
+#PBS -l walltime=240:00:00
+
+source ~/miniconda3/etc/profile.d/conda.sh
+conda activate lmp_plmd_py
+
+NPROCS=`wc -l < $PBS_NODEFILE`
+
+cd $PBS_O_WORKDIR
+
+mpirun -machinefile $PBS_NODEFILE -np $NPROCS python run_hmc_ms.py \
+  --input ../mc_continue.5000000.restart \
+  --reference ../Ni3Al_202020.lmp \
+  --potential ../Mishin-Ni-Al-2009.eam.alloy \
+  --temperature 1400 \
+  --max-trials 5000000 \
+  --target-trials 5000000 \
+  --batch-size 10000 \
+  --log-every 500 \
+  --output-dir hmc_ms_run \
+  > hmc_ms.out 2>&1
+
+conda deactivate

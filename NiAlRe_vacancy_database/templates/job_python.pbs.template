@@ -1,0 +1,14 @@
+#!/bin/bash
+#PBS -N {{JOB_NAME}}
+#PBS -l nodes=1:ppn={{NCPUS}}
+#PBS -l walltime={{WALLTIME}}
+#PBS -j oe
+
+source ~/miniconda3/etc/profile.d/conda.sh
+conda activate {{CONDA_ENV}}
+
+cd $PBS_O_WORKDIR
+export PYTHONPATH=$PBS_O_WORKDIR:$PYTHONPATH
+{{PYTHON_BIN}} {{PYTHON_SCRIPT}} {{PYTHON_ARGS}} > {{LOG_FILE}} 2>&1
+
+conda deactivate
