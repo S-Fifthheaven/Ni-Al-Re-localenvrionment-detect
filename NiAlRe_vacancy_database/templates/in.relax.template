@@ -8,7 +8,7 @@ neighbor        1.0 bin
 neigh_modify    every 1 delay 0 check yes
 
 pair_style      eam/alloy
-pair_coeff      * * {{POTENTIAL_FILE}} Ni Al Re
+pair_coeff      * * {{POTENTIAL_FILE}} Al Ni Re
 
 thermo          {{THERMO_STRIDE}}
 thermo_style    custom step temp pe press pxx pyy pzz pxy pxz pyz
@@ -24,4 +24,3 @@ unfix           relax
 
 write_restart   {{RESTART_FILE}}
 write_data      {{FINAL_DATA_FILE}}
-

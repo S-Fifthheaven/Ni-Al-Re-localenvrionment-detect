@@ -8,8 +8,8 @@ primary supervised target.
 
 - Potential: `EAM/NiAlRe.eam.alloy`
 - LAMMPS style: `pair_style eam/alloy`
-- Element order: `pair_coeff * * NiAlRe.eam.alloy Ni Al Re`
-- Type map: `1=Ni, 2=Al, 3=Re`
+- LAMMPS type order: `pair_coeff * * NiAlRe.eam.alloy Al Ni Re`
+- Type map: `1=Al, 2=Ni, 3=Re`
 - Temperature grid: `300, 350, ..., 1400 K`
 - Default HPC budget: `max_cores=300`, `unbias_ncpus=16`
 
@@ -85,4 +85,3 @@ python -m NiAlRe_vacancy_gnn.train_edge_regression --manifest NiAlRe_vacancy_dat
 
 The split is by `env_hash`, so the same vacancy environment at different
 temperatures does not leak across train/validation/test.
-

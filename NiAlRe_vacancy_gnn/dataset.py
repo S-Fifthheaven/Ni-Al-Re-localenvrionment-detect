@@ -10,7 +10,7 @@ from typing import Iterable
 import numpy as np
 
 
-ELEMENTS = ("Ni", "Al", "Re")
+ELEMENTS = ("Al", "Ni", "Re")
 BOND_TYPES = ("Al-Al", "Al-Ni", "Al-Re", "Ni-Ni", "Ni-Re", "Re-Re")
 
 
@@ -107,4 +107,3 @@ def load_manifest(manifest: Path) -> list:
     if not samples:
         raise ValueError(f"No graph samples were loaded from manifest: {manifest}")
     return samples
-

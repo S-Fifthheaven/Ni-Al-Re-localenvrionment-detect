@@ -8,7 +8,7 @@ neighbor        1.0 bin
 neigh_modify    every 1 delay 10 check yes
 
 pair_style      eam/alloy
-pair_coeff      * * {{POTENTIAL_FILE}} Ni Al Re
+pair_coeff      * * {{POTENTIAL_FILE}} Al Ni Re
 
 timestep        {{TIMESTEP_PS}}
 velocity        all scale ${T}
@@ -24,4 +24,3 @@ dump_modify     unbias sort id
 
 run             ${N}
 write_restart   unbias_final_{{TEMP}}K.restart
-

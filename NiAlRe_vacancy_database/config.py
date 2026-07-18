@@ -12,10 +12,10 @@ WORKSPACE_ROOT = Path(__file__).resolve().parents[1]
 DATABASE_ROOT = WORKSPACE_ROOT / "NiAlRe_vacancy_database" / "runs"
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
-ELEMENTS = ("Ni", "Al", "Re")
-TYPE_TO_ELEMENT = {1: "Ni", 2: "Al", 3: "Re"}
+ELEMENTS = ("Al", "Ni", "Re")
+TYPE_TO_ELEMENT = {1: "Al", 2: "Ni", 3: "Re"}
 ELEMENT_TO_TYPE = {value: key for key, value in TYPE_TO_ELEMENT.items()}
-TYPE_TO_Z = {1: 28, 2: 13, 3: 75}
+TYPE_TO_Z = {1: 13, 2: 28, 3: 75}
 ELEMENT_TO_Z = {"Ni": 28, "Al": 13, "Re": 75}
 TEMPERATURES = tuple(range(300, 1401, 50))
 
@@ -85,4 +85,3 @@ class WorkflowConfig:
 
 
 DEFAULT_CONFIG = WorkflowConfig()
-
