@@ -1,0 +1,29 @@
+__pycache__/
+*.pyc
+.vscode/
+*.log
+
+# LAMMPS / MD outputs
+*.lammpstrj
+*.dump
+*.restart
+log.lammps
+screen
+slurm-*.out
+*.pbs.o*
+*.pbs.e*
+
+# database outputs
+NiAlRe_vacancy_database/04_vacancy_cases/
+NiAlRe_vacancy_database/05_unbiased_md/
+NiAlRe_vacancy_database/06_label_extraction/graphs/
+*.h5
+*.hdf5
+
+# ML outputs
+checkpoints/
+runs/
+wandb/
+*.pt
+*.pth
+*.ckpt
