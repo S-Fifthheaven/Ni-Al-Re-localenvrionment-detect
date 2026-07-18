@@ -1,19 +1,48 @@
+# Python caches and local environments
 __pycache__/
-*.pyc
-.vscode/
-*.log
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
 
-# LAMMPS / MD outputs
-*.lammpstrj
-*.dump
-*.restart
+# Editors and operating-system metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and scheduler output
+*.log
+*.out
+*.err
+*.stdout.txt
+*.stderr.txt
 log.lammps
 screen
 slurm-*.out
 *.pbs.o*
 *.pbs.e*
 
-# database outputs
+# LAMMPS / MD generated outputs
+*.lammpstrj
+*.dump
+*.restart
+1_MCMD/mc*_final.data
+1_MCMD/mcmd_analysis/
+
+# Descriptor and dimensionality-reduction generated outputs
+2_Descriptor_extraction/data/
+3_Dimensionality_reduction/features/
+3_Dimensionality_reduction/plots/
+3_Dimensionality_reduction/gold_configurations/
+
+# Ni-Al-Re database generated outputs
+NiAlRe_vacancy_database/runs/
 NiAlRe_vacancy_database/04_vacancy_cases/
 NiAlRe_vacancy_database/05_unbiased_md/
 NiAlRe_vacancy_database/06_label_extraction/graphs/

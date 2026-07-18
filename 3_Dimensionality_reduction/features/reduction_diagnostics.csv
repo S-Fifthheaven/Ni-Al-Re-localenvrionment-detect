@@ -1,6 +1,0 @@
-quantity,value
-n_samples,1000.0
-n_features,22.0
-n_pca_components,22.0
-pca_explained_variance_ratio_sum,1.0000000000000002
-umap_n_neighbors,54.0
