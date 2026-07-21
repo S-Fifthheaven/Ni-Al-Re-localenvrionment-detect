@@ -17,31 +17,142 @@ primary supervised target.
 
 Run commands from the workspace root.
 
-1. Render MCMD exploration jobs:
+0. Build constrained L12 Ni-Al-Re parent data files:
 
 ```powershell
-python -m NiAlRe_vacancy_database.generate_mcmd_configs --input-data path\to\NiAlRe_initial.data --temperatures 1400 --steps 500000
+python -m NiAlRe_vacancy_database.build_initial_nialre_data `
+  --re-at-percent 0,1,2,3,4,6 `
+  --re-a-fraction 0,0.25,0.5,0.75,1 `
+  --anti-percent 0.005,0.15,0.5,0.75,1.5 `
+  --anti-a-fraction 0,0.5,1 `
+  --seeds 20260719
 ```
 
-Run the generated PBS jobs on the server. Their expected output is
-`mcmd_final.data`.
+The builder creates 20x20x20 L12 conventional cells by default:
 
-2. Scan vacancy candidates:
+- `N_total=32000`
+- `N_A=24000`, nominal Ni sublattice
+- `N_B=8000`, nominal Al sublattice
 
-```powershell
-python -m NiAlRe_vacancy_database.candidate_scan --input-data NiAlRe_vacancy_database\runs\01_mcmd_configs\mcmd_T1400K_seed20260718\mcmd_final.data --max-candidates 2000
+Each case is controlled by `(c_Re, f_Re_A, c_anti, f_anti_A, seed)` and writes:
+
+- `NiAlRe_initial.data`
+- `initial_metadata.json`
+- `initial_manifest.jsonl`
+
+The atom id ordering is part of the contract: every conventional cell writes
+three A-site atoms then one B-site atom. Therefore `atom_id % 4 != 0` means A
+site and `atom_id % 4 == 0` means B site.
+
+1. Run adaptive sublattice-constrained MCMD sampling:
+
+```bash
+python -m NiAlRe_vacancy_database.adaptive_mcmd_sampler \
+  --input-manifest NiAlRe_vacancy_database/runs/00_initial_structures/initial_manifest.jsonl \
+  --temperature 1400 \
+  --chunk-steps 20000 \
+  --min-chunks 5 \
+  --max-chunks 25 \
+  --patience 5 \
+  --min-new-acsf 3
 ```
 
-3. Select novel local environments:
+For a small Linux/HPC smoke test:
 
-```powershell
-python -m NiAlRe_vacancy_database.select_novel_environments --candidates NiAlRe_vacancy_database\runs\02_candidates\candidates.jsonl --max-select 100
+```bash
+python -m NiAlRe_vacancy_database.adaptive_mcmd_sampler \
+  --input-manifest NiAlRe_vacancy_database/runs/00_initial_structures/initial_manifest.jsonl \
+  --temperature 1400 \
+  --chunk-steps 100 \
+  --max-chunks 2 \
+  --max-candidates 200
+```
+
+The adaptive sampler first runs `minimize + NPT` to the target temperature and
+zero pressure, then fixes the relaxed box and runs constrained `NVT +
+atom/swap` chunks. MCMD swaps are restricted to A-site-internal and
+B-site-internal type swaps, preserving `N_A_Re`, `N_B_Re`, `N_A_Al`, and
+`N_B_Ni`.
+
+Each chunk is scanned immediately. Early stopping is driven by vacancy local
+environment coverage, not by MCMD acceptance rate. After at least 5 chunks, the
+sampler stops a parent configuration when 5 consecutive chunks satisfy both:
+
+- fewer than 3 newly accepted ACSF environments
+- no newly accepted rare-bin environment
+
+Rare bins mark scarce local chemistry, including Re near the vacancy,
+anti-site atoms near the vacancy, Re-Re local edges, Al on A sites, Ni on B
+sites, and high Re counts in the 1NN/2NN shells. Swap attempts, swap accepts,
+acceptance rate, pressure, and box lengths are still logged as diagnostics.
+
+The global environment database is written to:
+
+- `NiAlRe_vacancy_database/runs/02_env_database/env_database.jsonl`
+- `NiAlRe_vacancy_database/runs/02_env_database/signature_counts.json`
+- `NiAlRe_vacancy_database/runs/01_adaptive_mcmd/adaptive_summary.csv`
+
+To render one adaptive PBS job per parent structure instead of running in the
+login shell:
+
+```bash
+python -m NiAlRe_vacancy_database.render_adaptive_mcmd_jobs \
+  --input-manifest NiAlRe_vacancy_database/runs/00_initial_structures/initial_manifest.jsonl \
+  --temperature 1400 \
+  --chunk-steps 20000 \
+  --min-chunks 5 \
+  --max-chunks 25 \
+  --patience 5 \
+  --min-new-acsf 3 \
+  --ncpus 32
+```
+
+Submit the generated `job.adaptive_mcmd.pbs` files with your cluster-side
+rolling submit script. Concurrent jobs are allowed; `env_database.jsonl` is
+protected by a simple file lock.
+
+The built-in rolling submitter can keep the adaptive MCMD budget under 320
+cores. With 32 cores per job it submits at most 10 jobs at a time:
+
+```bash
+python -m NiAlRe_vacancy_database.rolling_submit_pbs \
+  --manifest NiAlRe_vacancy_database/runs/01_adaptive_mcmd_jobs/adaptive_job_manifest.jsonl \
+  --max-cores 320 \
+  --ncpus 32 \
+  --poll-seconds 60 \
+  --submit
+```
+
+Omit `--submit` for a dry run. Adaptive PBS jobs run LAMMPS through `mpirun` by
+default, using the number of processes from `$PBS_NODEFILE`.
+
+2. Optional one-shot candidate scan for debugging:
+
+```bash
+python -m NiAlRe_vacancy_database.candidate_scan --input-data path/to/chunk_0001.data --max-candidates 2000
+```
+
+Candidate scanning first de-duplicates a cheap discrete signature:
+
+- vacancy site type: A/B
+- vacancy atom type: Ni/Al/Re
+- 1NN counts: Ni/Al/Re
+- 2NN counts: Ni/Al/Re
+- local edge type counts: Al-Al, Al-Ni, Al-Re, Ni-Ni, Ni-Re, Re-Re
+- rare-bin labels for Re/anti-site-rich local environments
+
+Only candidates with new signatures need ACSF/hash refinement.
+
+3. Optional offline selection from a manually scanned candidate file:
+
+```bash
+python -m NiAlRe_vacancy_database.select_novel_environments --candidates NiAlRe_vacancy_database/runs/02_candidates/candidates.jsonl --max-select 100
 ```
 
 4. Create real vacancy cases and relaxation jobs:
 
-```powershell
-python -m NiAlRe_vacancy_database.create_vacancy_cases --selected NiAlRe_vacancy_database\runs\03_selected\selected_env_manifest.jsonl
+```bash
+python -m NiAlRe_vacancy_database.create_vacancy_cases --selected NiAlRe_vacancy_database/runs/02_env_database/env_database.jsonl
 ```
 
 Run each generated `job.relax.pbs`. The unbias stage expects

@@ -17,6 +17,7 @@ TYPE_TO_ELEMENT = {1: "Al", 2: "Ni", 3: "Re"}
 ELEMENT_TO_TYPE = {value: key for key, value in TYPE_TO_ELEMENT.items()}
 TYPE_TO_Z = {1: 13, 2: 28, 3: 75}
 ELEMENT_TO_Z = {"Ni": 28, "Al": 13, "Re": 75}
+BOND_TYPES = ("Al-Al", "Al-Ni", "Al-Re", "Ni-Ni", "Ni-Re", "Re-Re")
 TEMPERATURES = tuple(range(300, 1401, 50))
 
 
@@ -70,12 +71,47 @@ class AcsfConfig:
 
 
 @dataclass(frozen=True)
+class InitialStructureConfig:
+    repetitions: tuple[int, int, int] = (20, 20, 20)
+    lattice_constant: float = 3.57
+    re_at_percent_values: tuple[float, ...] = (0.0, 1.0, 2.0, 3.0, 4.0, 6.0)
+    re_a_fractions: tuple[float, ...] = (0.0, 0.25, 0.5, 0.75, 1.0)
+    anti_percent_values: tuple[float, ...] = (0.005, 0.15, 0.5, 0.75, 1.5)
+    anti_a_fractions: tuple[float, ...] = (0.0, 0.5, 1.0)
+
+
+@dataclass(frozen=True)
+class PreMcmdRelaxConfig:
+    npt_steps: int = 20_000
+    target_pressure_bar: float = 0.0
+    temp_damp_ps: float = 0.1
+    pressure_damp_ps: float = 1.0
+
+
+@dataclass(frozen=True)
+class AdaptiveMcmdConfig:
+    chunk_steps: int = 20_000
+    min_chunks: int = 5
+    max_chunks: int = 25
+    swap_interval: int = 100
+    swap_attempts_major: int = 20
+    swap_attempts_minor: int = 10
+    min_new_acsf: int = 3
+    patience: int = 5
+    signature_cap: int = 5
+    min_acsf_distance: float = 0.05
+
+
+@dataclass(frozen=True)
 class WorkflowConfig:
     root: Path = DATABASE_ROOT
     potential_file: Path = WORKSPACE_ROOT / "EAM" / "NiAlRe.eam.alloy"
     hpc: HpcConfig = field(default_factory=HpcConfig)
     md: MdConfig = field(default_factory=MdConfig)
     acsf: AcsfConfig = field(default_factory=AcsfConfig)
+    initial: InitialStructureConfig = field(default_factory=InitialStructureConfig)
+    pre_mcmd_relax: PreMcmdRelaxConfig = field(default_factory=PreMcmdRelaxConfig)
+    adaptive_mcmd: AdaptiveMcmdConfig = field(default_factory=AdaptiveMcmdConfig)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)

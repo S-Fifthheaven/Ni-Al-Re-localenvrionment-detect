@@ -1,0 +1,29 @@
+units           metal
+atom_style      atomic
+boundary        p p p
+log             {{LOG_FILE}}
+
+variable        T equal {{TEMP}}
+
+read_data       {{INPUT_DATA}}
+
+neighbor        1.0 bin
+neigh_modify    every 1 delay 0 check yes
+
+pair_style      eam/alloy
+pair_coeff      * * {{POTENTIAL_FILE}} Al Ni Re
+
+thermo          {{THERMO_STRIDE}}
+thermo_style    custom step temp pe press pxx pyy pzz pxy pxz pyz vol lx ly lz
+
+min_style       cg
+minimize        1.0e-10 1.0e-10 1000 10000
+
+timestep        {{TIMESTEP_PS}}
+velocity        all create ${T} {{SEED}} mom yes rot yes dist gaussian
+fix             pre all npt temp ${T} ${T} {{TEMP_DAMP_PS}} iso {{TARGET_PRESSURE_BAR}} {{TARGET_PRESSURE_BAR}} {{PRESSURE_DAMP_PS}}
+run             {{NPT_STEPS}}
+unfix           pre
+
+write_restart   pre_mcmd_relaxed.restart
+write_data      pre_mcmd_relaxed.data

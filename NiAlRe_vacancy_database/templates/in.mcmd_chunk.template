@@ -1,0 +1,38 @@
+units           metal
+atom_style      atomic
+boundary        p p p
+log             {{LOG_FILE}}
+
+variable        T equal {{TEMP}}
+variable        N equal {{CHUNK_STEPS}}
+
+read_restart    {{RESTART_FILE}}
+
+reset_timestep  0
+neighbor        1.0 bin
+neigh_modify    every 1 delay 10 check yes
+
+pair_style      eam/alloy
+pair_coeff      * * {{POTENTIAL_FILE}} Al Ni Re
+
+timestep        {{TIMESTEP_PS}}
+velocity        all scale ${T}
+fix             nvt all nvt temp ${T} ${T} 0.1
+
+variable        is_A atom "id%4 != 0"
+variable        is_B atom "id%4 == 0"
+group           A_sites variable is_A
+group           B_sites variable is_B
+
+{{SWAP_FIXES}}
+
+thermo          {{THERMO_STRIDE}}
+thermo_style    custom step temp pe ke etotal press pxx pyy pzz pxy pxz pyz lx ly lz {{THERMO_SWAP_FIELDS}}
+
+dump            mcmd all custom {{DUMP_STRIDE}} traj.chunk_{{CHUNK_ID}}.lammpstrj id type x y z ix iy iz
+dump_modify     mcmd sort id
+
+run             ${N}
+
+write_restart   chunk_{{CHUNK_ID}}.restart
+write_data      chunk_{{CHUNK_ID}}.data
