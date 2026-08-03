@@ -22,9 +22,9 @@ class ActiveJob:
 
 def qsub(path: Path, submit: bool) -> str:
     if not submit:
-        print(f"[dry-run] qsub {path}")
+        print(f"[dry-run] cd {path.parent} && qsub {path.name}")
         return f"DRYRUN_{path.parent.name}_{path.stem}"
-    result = subprocess.run(["qsub", str(path)], text=True, capture_output=True, check=True)
+    result = subprocess.run(["qsub", path.name], cwd=path.parent, text=True, capture_output=True, check=True)
     return result.stdout.strip().split()[0]
 
 
@@ -82,6 +82,8 @@ def rolling_submit(args: argparse.Namespace) -> list[dict[str, Any]]:
             out_row.update({"job_id": job_id, "ncpus": args.ncpus, "submit_status": "submitted" if args.submit else "dry_run"})
             submitted_rows.append(out_row)
             print(f"submitted {job_id}: {pbs_path}")
+            if args.submit_delay_seconds > 0 and pending:
+                time.sleep(args.submit_delay_seconds)
 
         if not pending:
             break
@@ -103,6 +105,7 @@ def main() -> None:
     parser.add_argument("--max-cores", default=320, type=int)
     parser.add_argument("--ncpus", default=32, type=int)
     parser.add_argument("--poll-seconds", default=60, type=int)
+    parser.add_argument("--submit-delay-seconds", default=0.0, type=float, help="Sleep after each qsub to avoid scheduler-side burst throttling.")
     parser.add_argument("--limit", default=0, type=int, help="Submit only the first N jobs. 0 means all.")
     parser.add_argument("--out", default=Path("NiAlRe_vacancy_database/runs/rolling_submit_manifest.jsonl"), type=Path)
     parser.add_argument("--submit", action="store_true", help="Actually call qsub. Default is dry-run.")

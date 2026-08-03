@@ -11,7 +11,7 @@ primary supervised target.
 - LAMMPS type order: `pair_coeff * * NiAlRe.eam.alloy Al Ni Re`
 - Type map: `1=Al, 2=Ni, 3=Re`
 - Temperature grid: `300, 350, ..., 1400 K`
-- Default HPC budget: `max_cores=300`, `unbias_ncpus=16`
+- Default HPC budget: `max_cores=320`, `unbias_ncpus=32`
 
 ## Pipeline
 
@@ -149,10 +149,50 @@ Only candidates with new signatures need ACSF/hash refinement.
 python -m NiAlRe_vacancy_database.select_novel_environments --candidates NiAlRe_vacancy_database/runs/02_candidates/candidates.jsonl --max-select 100
 ```
 
+For the adaptive MCMD environment pool, first select a small frozen subset with
+feature-wise standardized ACSF distances. The standardization is computed over
+the full candidate pool as `X_std[:, k] = (X[:, k] - mean_k) / std_k`. Do not
+send the full `env_database.jsonl` directly to vacancy relaxation if it contains
+hundreds of thousands of environments:
+
+```bash
+python -m NiAlRe_vacancy_database.select_normalized_acsf_environments \
+  --candidates NiAlRe_vacancy_database/runs/02_env_database/env_database.jsonl \
+  --outdir NiAlRe_vacancy_database/runs/03_selected_std_d5_n1000 \
+  --min-standardized-acsf-distance 5.0 \
+  --max-select 1000 \
+  --per-composition-limit 10 \
+  --shuffle
+```
+
+This writes:
+
+- `selected_env_manifest.jsonl`
+- `acsf_standardized_preview.json`
+- `acsf_feature_standardization.json`
+- `selection_summary.json`
+
+Use the selected manifest, not the raw environment database, in the vacancy
+case creation step.
+
+For a very small high-temperature unbiased jump pilot, select initial vacancy
+cases whose one-hop reachable environments are chemically rich:
+
+```bash
+python -m NiAlRe_vacancy_database.select_jump_rich_initial_configs \
+  --raw-env-db NiAlRe_vacancy_database/runs/02_env_database/env_database.jsonl \
+  --candidate-selected NiAlRe_vacancy_database/runs/03_selected_std_d5_n1000/selected_env_manifest.jsonl \
+  --outdir NiAlRe_vacancy_database/runs/03_selected_jump_rich8 \
+  --target-count 8
+```
+
+This writes `selected_env_manifest.jsonl`,
+`jump_rich_selection_summary.csv`, and `jump_rich_selection_summary.json`.
+
 4. Create real vacancy cases and relaxation jobs:
 
 ```bash
-python -m NiAlRe_vacancy_database.create_vacancy_cases --selected NiAlRe_vacancy_database/runs/02_env_database/env_database.jsonl
+python -m NiAlRe_vacancy_database.create_vacancy_cases --selected NiAlRe_vacancy_database/runs/03_selected_std_d5_n1000/selected_env_manifest.jsonl
 ```
 
 Run each generated `job.relax.pbs`. The unbias stage expects

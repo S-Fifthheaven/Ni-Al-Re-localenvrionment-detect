@@ -23,8 +23,8 @@ TEMPERATURES = tuple(range(300, 1401, 50))
 
 @dataclass(frozen=True)
 class HpcConfig:
-    max_cores: int = 300
-    unbias_ncpus: int = 16
+    max_cores: int = 320
+    unbias_ncpus: int = 32
     postprocess_ncpus: int = 1
     conda_env_lammps: str = "lmp_plmd_py"
     conda_env_postprocess: str = "lammps_post"
